@@ -14,8 +14,7 @@ from PySide6.QtWidgets import (
 from PySide6.QtGui import QFont, QCursor, QPixmap
 from PySide6.QtCore import Qt, QTimer
 
-import firebase_admin
-from firebase_admin import credentials, firestore
+from api_client import get_referrals_summary
 
 from styles import (
     COLORS, FONTS, DIMENSIONS, get_primary_button_style, get_secondary_button_style,
@@ -26,15 +25,7 @@ from app_constants import LOGIN_IDX, AUTOMATION_IDX, CONTACT_INFO, APP_CONFIG
 
 # Firebase initialization
 def initialize_firebase():
-    """Initialize Firebase with better error handling."""
-    try:
-        if not firebase_admin._apps:
-            cred = credentials.Certificate("serviceAccountKey.json")
-            firebase_admin.initialize_app(cred)
-        return firestore.client()
-    except Exception as e:
-        print(f"Firebase initialization error: {e}")
-        return None
+    return None
 
 class MainAppPage(QWidget):
     def __init__(self, stack=None):
@@ -320,60 +311,26 @@ class MainAppPage(QWidget):
         self.load_referral_data()
 
     def load_referral_data(self):
-        """Load comprehensive referral data from Firebase."""
-        if not self.db or not self.username:
+        """Load comprehensive referral data via backend API."""
+        if not self.username:
             return
-            
         try:
-            # Get all users to analyze referral network
-            users_ref = self.db.collection("users")
-            all_users = users_ref.get()
-            
-            # Initialize counters
-            premium_referrals = 0
-            total_referrals = 0
-            referred_users = []
-            user_referral_code = self.user_data.get("user_referral_code", "")
-            referred_by = self.user_data.get("referred_by", "Direct signup")
-            
-            # Analyze each user to find referrals
-            for user_doc in all_users:
-                user_doc_data = user_doc.to_dict()
-                user_referred_by = user_doc_data.get("referred_by", "")
-                
-                # Check if this user was referred by current user
-                if user_referred_by == user_referral_code:
-                    total_referrals += 1
-                    user_membership = user_doc_data.get("membership", False)
-                    
-                    # Count premium referrals only
-                    if user_membership:
-                        premium_referrals += 1
-                    
-                    # Store user info for display
-                    referred_users.append({
-                        "username": user_doc.id,
-                        "email": user_doc_data.get("email_app", "N/A"),
-                        "membership": user_membership,
-                        "join_date": user_doc_data.get("created_at", "Unknown")
-                    })
-            
-            # Update UI with referral information
+            summary = get_referrals_summary(self.username)
+            premium_referrals = summary.get("premium_count", 0)
+            total_referrals = summary.get("total_count", 0)
+            referred_by = summary.get("referred_by", self.user_data.get("referred_by", "Direct signup"))
+            referred_users = summary.get("referred_users", [])
+
             self.premium_referrals_label.setText(f"Premium Referrals: {premium_referrals} 💎")
             self.total_referrals_label.setText(f"Total Referrals: {total_referrals}")
             self.referred_by_label.setText(f"Referred By: {referred_by if referred_by else 'Direct signup'}")
-            
-            # Update detailed referral list
             self.update_referral_list(referred_users)
-            
-            # Store data for later use
             self.referral_data = {
                 "premium_count": premium_referrals,
                 "total_count": total_referrals,
                 "referred_by": referred_by,
-                "referred_users": referred_users
+                "referred_users": referred_users,
             }
-            
         except Exception as e:
             print(f"Error loading referral data: {e}")
             self.premium_referrals_label.setText("Premium Referrals: Error loading")

@@ -6,8 +6,9 @@ from register_ui import RegisterPage
 from main_app_ui import MainAppPage
 from membership_ui import MembershipPage
 from automation_ui import AutomationPage
+from automation_main_ui import AutomationMainPage
 from styles import get_main_window_style
-from app_constants import LOGIN_IDX, REGISTER_IDX, MAIN_APP_IDX, MEMBERSHIP_IDX, AUTOMATION_IDX, APP_CONFIG
+from app_constants import LOGIN_IDX, REGISTER_IDX, MAIN_APP_IDX, MEMBERSHIP_IDX, AUTOMATION_IDX, AUTOMATION_MAIN_IDX, APP_CONFIG
 
 class MainWindow(QMainWindow):
     def __init__(self):
@@ -16,8 +17,8 @@ class MainWindow(QMainWindow):
         # Enhanced window configuration
         window_size = APP_CONFIG['window_size']
         self.setWindowTitle(f"{APP_CONFIG['app_name']} v{APP_CONFIG['version']}")
-        self.setFixedSize(window_size[0], window_size[1])  # Fixed size - non-resizable
-        self.setWindowFlags(Qt.Window | Qt.WindowCloseButtonHint | Qt.WindowMinimizeButtonHint)
+        self.resize(window_size[0], window_size[1])  # Initial size - now resizable
+        self.setWindowFlags(Qt.Window | Qt.WindowCloseButtonHint | Qt.WindowMinimizeButtonHint | Qt.WindowMaximizeButtonHint)
         
         # Apply main window styling
         self.setStyleSheet(get_main_window_style())
@@ -32,6 +33,7 @@ class MainWindow(QMainWindow):
         self.main_app_page = MainAppPage(self.stacked_widget)
         self.membership_page = MembershipPage(self.stacked_widget)
         self.automation_page = AutomationPage(self.stacked_widget)
+        self.automation_main_page = AutomationMainPage(self.stacked_widget)
 
         # Add pages to stack in the order defined by constants
         self.stacked_widget.addWidget(self.login_page)      # LOGIN_IDX = 0
@@ -39,6 +41,7 @@ class MainWindow(QMainWindow):
         self.stacked_widget.addWidget(self.main_app_page)   # MAIN_APP_IDX = 2
         self.stacked_widget.addWidget(self.membership_page) # MEMBERSHIP_IDX = 3
         self.stacked_widget.addWidget(self.automation_page) # AUTOMATION_IDX = 4
+        self.stacked_widget.addWidget(self.automation_main_page) # AUTOMATION_MAIN_IDX = 5
 
         # Connect navigation signals between pages
         self.setup_navigation()

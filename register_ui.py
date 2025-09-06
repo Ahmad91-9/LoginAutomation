@@ -20,8 +20,7 @@ from PySide6.QtWidgets import (
 from PySide6.QtGui import QFont, QCursor
 from PySide6.QtCore import Qt, QTimer
 
-import firebase_admin
-from firebase_admin import credentials, firestore
+from api_client import register_user as api_register
 
 from styles import (
     COLORS, FONTS, DIMENSIONS, get_input_style, get_primary_button_style,
@@ -41,15 +40,7 @@ def check_internet(host="8.8.8.8", port=53, timeout=3):
 
 # Enhanced Firebase initialization
 def initialize_firebase():
-    """Initialize Firebase with better error handling."""
-    try:
-        if not firebase_admin._apps:
-            cred = credentials.Certificate("serviceAccountKey.json")
-            firebase_admin.initialize_app(cred)
-        return firestore.client()
-    except Exception as e:
-        print(f"Firebase initialization error: {e}")
-        return None
+    return None
 
 # Enhanced email configuration
 EMAIL_ADDRESS = "rbpk.order.bot@gmail.com"
@@ -522,81 +513,25 @@ class RegisterPage(QWidget):
         self.update_status("Creating account...", "info", auto_clear=False)
         
         try:
-            if not self.db:
-                self.update_status("Database connection failed", "error")
-                return
-
-            # Check if username already exists
-            if self.db.collection("users").document(username).get().exists:
-                self.update_status("Username already exists. Choose another one.", "error")
-                return
-
-            # Generate unique referral code for this user
-            user_referral_code = generate_unique_referral_code()
-            
-            # Ensure referral code is unique
-            while True:
-                existing_ref = self.db.collection("users").where("user_referral_code", "==", user_referral_code).limit(1).get()
-                if not existing_ref:
-                    break
-                user_referral_code = generate_unique_referral_code()
-
-            # Validate referral code if provided
-            referred_by_code = ""
-            if referral_code:
-                referrer_query = self.db.collection("users").where("user_referral_code", "==", referral_code.upper()).limit(1).get()
-                if referrer_query:
-                    referred_by_code = referral_code.upper()
-                    self.update_status("✅ Valid referral code applied!", "success")
-                else:
-                    self.update_status("⚠️ Invalid referral code, continuing without referral", "warning")
-
-            # Create user data with enhanced referral tracking
             hashed_password = hashlib.sha256(password.encode()).hexdigest()
-            user_data = {
-                "username_app": username,
-                "password_app": hashed_password,
-                "email_app": email,
+            payload = {
+                "username": username,
+                "password_hash": hashed_password,
+                "email": email,
                 "rbpk_username": rbpk_user,
-                "user_referral_code": user_referral_code,  # User's unique referral code
-                "referred_by": referred_by_code,  # Store the referral code (not username)
-                "membership": False,  # New users start as free
-                "created_at": firestore.SERVER_TIMESTAMP,
+                "referral_code": (referral_code or "").upper(),
                 "email_verified": True,
-                "premium_referrals": 0,  # Track premium referrals only
-                "total_referrals": 0     # Track all referrals
             }
-
-            # Save to database
-            self.db.collection("users").document(username).set(user_data)
-
-            # Update referrer's statistics if applicable
-            if referred_by_code:
-                try:
-                    # Find the referrer and update their total referrals
-                    referrer_query = self.db.collection("users").where("user_referral_code", "==", referred_by_code).limit(1).get()
-                    if referrer_query:
-                        referrer_doc = referrer_query[0].reference
-                        referrer_doc.update({"total_referrals": firestore.Increment(1)})
-                except Exception as e:
-                    print(f"Error updating referrer stats: {e}")
-                    pass  # Don't fail registration if referrer update fails
-
+            result = api_register(payload)
+            user_referral_code = result.get("user_referral_code", "(generated)")
             self.update_status("🎉 Account created successfully!", "success")
-            
-            # Success message with referral code
             success_msg = f"""Account created successfully for {username}!
 
 Your unique referral code: {user_referral_code}
 
 Share this code with friends to earn rewards when they sign up!"""
-
-            if referred_by:
-                success_msg += f"\n\nYou were referred by: {referred_by}"
-
             QMessageBox.information(self, "Success!", success_msg)
             self.clear_fields()
-            
         except Exception as e:
             self.update_status(f"Registration failed: {str(e)}", "error")
 

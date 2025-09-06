@@ -8,6 +8,7 @@ import os
 import tempfile
 import requests
 import importlib.util
+import subprocess
 from datetime import datetime
 from PySide6.QtWidgets import (
     QApplication, QWidget, QLabel, QPushButton, QVBoxLayout, 
@@ -22,7 +23,7 @@ from styles import (
     get_text_button_style, get_card_style, get_label_style, get_input_style,
     get_status_label_style
 )
-from app_constants import MAIN_APP_IDX, LOGIN_IDX
+from app_constants import MAIN_APP_IDX, LOGIN_IDX, AUTOMATION_MAIN_IDX
 
 class ScriptDownloader(QThread):
     """Thread for downloading automation script from GitHub."""
@@ -81,7 +82,8 @@ class AutomationPage(QWidget):
         scroll_area.setWidgetResizable(True)
         scroll_area.setHorizontalScrollBarPolicy(Qt.ScrollBarAlwaysOff)
         scroll_area.setVerticalScrollBarPolicy(Qt.ScrollBarAsNeeded)
-        scroll_area.setFixedSize(410, 660)
+        # Make responsive instead of fixed-size to allow resizing
+        # scroll_area.setFixedSize(410, 660)
         scroll_area.setStyleSheet(f"""
             QScrollArea {{
                 border: none;
@@ -121,7 +123,7 @@ class AutomationPage(QWidget):
         scroll_area.setWidget(content_widget)
 
         # Center the scroll area
-        main_layout.addWidget(scroll_area, 0, Qt.AlignCenter)
+        main_layout.addWidget(scroll_area)
         self.setLayout(main_layout)
 
     def create_header_section(self, parent_layout):
@@ -332,11 +334,8 @@ class AutomationPage(QWidget):
             self.update_status("Please log in first", "error")
             return
             
+        # Password is optional; the external GUI can prompt for it if needed
         password = self.password_field.text().strip()
-        if not password:
-            self.update_status("Please enter your RBPK password", "warning")
-            self.password_field.setFocus()
-            return
 
         rbpk_username = self.user_data.get('rbpk_username')
         if not rbpk_username:
@@ -372,32 +371,28 @@ class AutomationPage(QWidget):
         self.progress_bar.setValue(value)
 
     def on_download_finished(self, script_path):
-        """Handle successful script download."""
+        """Handle successful script download: open embedded runner page and initialize it."""
         self.progress_bar.setValue(100)
-        self.update_status("✅ Script downloaded successfully! Running automation...", "success")
-        
+        self.update_status("✅ Script downloaded! Opening embedded UI...", "success")
+
         try:
-            # Load and execute the downloaded script
-            spec = importlib.util.spec_from_file_location("rbpk_automation", script_path)
-            automation_module = importlib.util.module_from_spec(spec)
-            spec.loader.exec_module(automation_module)
-            
-            # Run the automation with credentials
-            if hasattr(automation_module, 'run_automation'):
-                rbpk_username = self.user_data.get('rbpk_username')
-                password = self.password_field.text().strip()
-                automation_module.run_automation(rbpk_username, password)
-                self.update_status("🎉 Automation completed successfully!", "success")
-            else:
-                self.update_status("❌ Invalid automation script format", "error")
-                
+            rbpk_username = self.user_data.get('rbpk_username')
+            password = self.password_field.text().strip()
+
+            if self.stack:
+                runner_page = self.stack.widget(AUTOMATION_MAIN_IDX)
+                if hasattr(runner_page, 'set_current_user'):
+                    runner_page.set_current_user(self.username, self.user_data)
+                if hasattr(runner_page, 'initialize_with'):
+                    runner_page.initialize_with(script_path, rbpk_username, password)
+                self.stack.setCurrentIndex(AUTOMATION_MAIN_IDX)
         except Exception as e:
-            self.update_status(f"❌ Automation execution failed: {str(e)}", "error")
-        
+            self.update_status(f"❌ Failed to open embedded UI: {str(e)}", "error")
+
         # Track downloaded script for cleanup
         self.downloaded_scripts.append(script_path)
-        
-        # Re-enable UI
+
+        # Re-enable and reset this page's UI (password cleared)
         self.reset_ui()
 
     def on_download_error(self, error_message):

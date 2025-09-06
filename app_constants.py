@@ -9,6 +9,7 @@ REGISTER_IDX = 1
 MAIN_APP_IDX = 2
 MEMBERSHIP_IDX = 3
 AUTOMATION_IDX = 4
+AUTOMATION_MAIN_IDX = 5
 
 # Page names for clarity
 PAGE_NAMES = {
@@ -16,7 +17,8 @@ PAGE_NAMES = {
     REGISTER_IDX: "Register", 
     MAIN_APP_IDX: "Main Application",
     MEMBERSHIP_IDX: "Membership",
-    AUTOMATION_IDX: "Automation"
+    AUTOMATION_IDX: "Automation",
+    AUTOMATION_MAIN_IDX: "Automation Runner"
 }
 
 # Membership configuration

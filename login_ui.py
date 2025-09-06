@@ -14,8 +14,7 @@ from PySide6.QtWidgets import (
 from PySide6.QtGui import QFont, QCursor
 from PySide6.QtCore import Qt, QTimer
 
-import firebase_admin
-from firebase_admin import credentials, firestore
+from api_client import login as api_login
 
 # Import enhanced styles
 from styles import (
@@ -39,15 +38,7 @@ def check_internet(host="8.8.8.8", port=53, timeout=3):
 
 # Enhanced Firebase initialization
 def initialize_firebase():
-    """Initialize Firebase with better error handling."""
-    try:
-        if not firebase_admin._apps:
-            cred = credentials.Certificate("serviceAccountKey.json")
-            firebase_admin.initialize_app(cred)
-        return firestore.client()
-    except Exception as e:
-        print(f"Firebase initialization error: {e}")
-        return None
+    return None
 
 class LoginPage(QWidget):
     def __init__(self, stack=None):
@@ -270,37 +261,14 @@ class LoginPage(QWidget):
         self.update_status("Signing in...", "info", auto_clear=False)
         
         try:
-            if not self.db:
-                self.update_status("Database connection failed", "error")
-                return
-                
-            hashed_password = hashlib.sha256(password.encode()).hexdigest()
-            user_doc = self.db.collection("users").document(username).get()
-            
-            if not user_doc.exists:
-                self.update_status("User not found. Please check your username.", "error")
-                return
-            
-            user_data = user_doc.to_dict()
-            stored_password = user_data.get("password_app")
-            
-            if hashed_password != stored_password:
-                self.update_status("Incorrect password. Please try again.", "error")
-                return
-            
-            # Success - redirect based on membership status
+            user_data = api_login(username, password)
             self.update_status("Login successful! Welcome back.", "success")
             membership_status = user_data.get("membership", False)
-            
             if membership_status:
-                # User has premium membership - go to main app
                 self.redirect_to_main_app(username, user_data)
             else:
-                # User has free account - go to membership page
                 self.redirect_to_membership(username, user_data)
-            
             self.clear_fields()
-            
         except Exception as e:
             self.update_status(f"Login failed: {str(e)}", "error")
 

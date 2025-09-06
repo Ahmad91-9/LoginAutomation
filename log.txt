@@ -1,0 +1,27 @@
+[*] Starting automation...
+[!] ERROR: Message: invalid session id: session deleted as the browser has closed the connection
+from disconnected: not connected to DevTools
+  (Session info: chrome=139.0.7258.155)
+Stacktrace:
+	GetHandleVerifier [0x0xe5a8a3+63283]
+	GetHandleVerifier [0x0xe5a8e4+63348]
+	(No symbol) [0x0xc93e43]
+	(No symbol) [0x0xc83790]
+	(No symbol) [0x0xca1602]
+	(No symbol) [0x0xd07cdc]
+	(No symbol) [0x0xd21ff9]
+	(No symbol) [0x0xd01216]
+	(No symbol) [0x0xcd0855]
+	(No symbol) [0x0xcd16f4]
+	GetHandleVerifier [0x0x10cbb43+2623955]
+	GetHandleVerifier [0x0x10c6daa+2604090]
+	GetHandleVerifier [0x0xe8069a+218410]
+	GetHandleVerifier [0x0xe70ed8+154984]
+	GetHandleVerifier [0x0xe7742d+180925]
+	GetHandleVerifier [0x0xe622b8+94536]
+	GetHandleVerifier [0x0xe62442+94930]
+	GetHandleVerifier [0x0xe4d5ea+9338]
+	BaseThreadInitThunk [0x0x76015d49+25]
+	RtlInitializeExceptionChain [0x0x771ad6db+107]
+	RtlGetAppContainerNamedObjectPath [0x0x771ad661+561]
+

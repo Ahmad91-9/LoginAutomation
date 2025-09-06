@@ -1,0 +1,11 @@
+[project]
+name = "repl-nix-workspace"
+version = "0.1.0"
+description = "Add your description here"
+requires-python = ">=3.11"
+dependencies = [
+    "firebase-admin>=7.1.0",
+    "pygments-agentspeak>=1.0",
+    "pyside6>=6.9.2",
+    "requests>=2.32.5",
+]
